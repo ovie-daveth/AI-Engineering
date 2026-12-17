@@ -41,7 +41,9 @@ def load_bot_config() -> dict:
         "model": model
     }
 
+total_tokens_used = 0
 def create_bot():
+    global total_tokens_used  # Declare the variable as global to modify it within the function
     # Load bot configuration
     config = load_bot_config()
     llm = config["llm"]
@@ -58,29 +60,34 @@ def create_bot():
     }]
 
     print("Type 'exit' to quit the bot.")
-    while True:
-        user_input = input("User: ")
-        if user_input.strip().lower() == "exit":
-            print("Exiting the bot. Goodbye!")
-            break
+    try:
+        while True:
+            user_input = input("User: ")
+            if user_input.strip().lower() == "exit":
+                print("Exiting the bot. Goodbye!")
+                break
 
-        messages.append({"role": "user", "content": user_input})
-        response = llm.chat.completions.create(
-            model=model,
-            messages=messages,
-            temperature=0.7,
-        )
-        
-        content = response.choices[0].message.content
-        if content is None:
-            raise ValueError("The model returned no text content.")
+            messages.append({"role": "user", "content": user_input})
+            response = llm.chat.completions.create(
+                model=model,
+                messages=messages,
+                temperature=0.7,
+            )
 
-        messages.append({"role": "assistant", "content": content})
-        print(f"GrokBot: {content.strip()}")
+            total_tokens_used = response.usage.total_tokens  # Update the total tokens used
+            content = response.choices[0].message.content
+            if content is None:
+                raise ValueError("The model returned no text content.")
+
+            messages.append({"role": "assistant", "content": content})
+            print(f"GrokBot: {content.strip()}")
+    except KeyboardInterrupt:
+        print("\nExiting the bot. Goodbye!")
 
 
 def main():
     create_bot()
+    print(f"Total tokens used in this session: {total_tokens_used}")
 
 if __name__ == "__main__":
     main()
